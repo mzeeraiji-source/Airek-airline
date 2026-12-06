@@ -1,0 +1,6 @@
+{
+  "name": "AERIQ Kenya",
+  "description": "Book domestic and international flights across Kenya and 90+ destinations worldwide with M-Pesa, live seat maps, and instant boarding passes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
