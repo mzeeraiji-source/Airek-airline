@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkAiRateLimit, parseNaturalFlightSearch } from '@/lib/gemini';
+import { recordSearchLog } from '@/lib/store';
 
 export async function POST(req: NextRequest) {
   const ip = req.headers.get('x-forwarded-for') || 'local';
@@ -20,6 +21,18 @@ export async function POST(req: NextRequest) {
     }
 
     const parsed = await parseNaturalFlightSearch(body.query);
+    recordSearchLog({
+      origin: parsed.origin,
+      dest: parsed.dest,
+      travelDate: parsed.date || '',
+      cabin: parsed.cabin || 'economy',
+      scope: parsed.scope || 'domestic',
+      passengersCount: 1,
+      source: 'ai',
+      resultsCount: 0,
+      queryText: body.query.trim().slice(0, 180),
+    });
+
     return NextResponse.json({ success: true, data: parsed, error: null, code: 'OK' });
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Unable to parse search';

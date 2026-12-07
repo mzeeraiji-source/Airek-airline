@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDb, getMinFareByDay, searchFlightsInStore } from '@/lib/store';
-import type { CabinClass } from '@/lib/types';
+import { getDb, getMinFareByDay, recordSearchLog, searchFlightsInStore } from '@/lib/store';
+import type { CabinClass, TripScope } from '@/lib/types';
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -18,10 +18,33 @@ export async function GET(req: NextRequest) {
     | 'fastest'
     | 'nonstop'
     | 'morning';
+  const paxCount = Math.max(
+    1,
+    Number(searchParams.get('adults') || 1) + Number(searchParams.get('children') || 0)
+  );
+  const sourceParam = searchParams.get('source');
+  const source: 'manual' | 'ai' | 'explore_3d' =
+    sourceParam === 'ai' || sourceParam === 'explore_3d' ? sourceParam : 'manual';
 
   const db = getDb();
   const results = searchFlightsInStore({ origin, dest, date, cabin, filter });
   const dateStrip = getMinFareByDay({ origin, dest, centerDate: date, cabin });
+
+  const originAp = db.airports.find((a) => a.iata === origin);
+  const destAp = db.airports.find((a) => a.iata === dest);
+  const scope: TripScope =
+    originAp?.countryCode === 'KE' && destAp?.countryCode === 'KE' ? 'domestic' : 'international';
+
+  recordSearchLog({
+    origin,
+    dest,
+    travelDate: date,
+    cabin,
+    scope,
+    passengersCount: paxCount,
+    source,
+    resultsCount: results.length,
+  });
 
   return NextResponse.json({
     success: true,

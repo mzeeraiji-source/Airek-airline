@@ -253,3 +253,40 @@ export interface EmailLog {
   status: 'sent' | 'queued' | 'failed';
   sentAt: string;
 }
+
+export interface SearchLog {
+  id: string;
+  origin: string;
+  dest: string;
+  travelDate: string;
+  cabin: CabinClass;
+  scope: TripScope;
+  passengersCount: number;
+  source: 'manual' | 'ai' | 'explore_3d';
+  resultsCount: number;
+  queryText?: string;
+  createdAt: string;
+}
+
+export interface AuditEvent {
+  id: string;
+  category: 'booking' | 'seat' | 'payment' | 'admin' | 'pwa' | 'search';
+  action: string;
+  actorEmail?: string;
+  bookingId?: string;
+  pnr?: string;
+  metadata?: Record<string, string | number | boolean>;
+  createdAt: string;
+}
+
+export interface FeedbackLog {
+  id: string;
+  userEmail: string;
+  phone?: string;
+  topic: 'booking' | 'mpesa' | 'app_experience' | 'route_request';
+  rating: number;
+  message: string;
+  platform: 'web' | 'android_twa' | 'ios_pwa';
+  createdAt: string;
+}
+

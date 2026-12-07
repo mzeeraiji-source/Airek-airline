@@ -7,6 +7,9 @@ import {
   getDb,
   getSeatMapForFlight,
   holdSeatInStore,
+  recordAuditEvent,
+  recordFeedbackLog,
+  recordSearchLog,
   searchFlightsInStore,
   updateBookingPassengers,
 } from './store';
@@ -137,4 +140,34 @@ test('store generates 90 days of flights and supports full booking lifecycle', (
   });
   assert.equal(cancelled.booking.status, 'cancelled');
   assert.ok(cancelled.refundAmount >= 0);
+
+  // Verify data collection helpers persist search, audit, and feedback logs
+  const sl = recordSearchLog({
+    origin: 'NBO',
+    dest: 'KIS',
+    travelDate: futureDay,
+    cabin: 'economy',
+    scope: 'domestic',
+    passengersCount: 2,
+    source: 'explore_3d',
+    resultsCount: 2,
+  });
+  const ae = recordAuditEvent({
+    category: 'pwa',
+    action: 'APP_INSTALLED',
+    actorEmail: 'amina@aeriq.ke',
+  });
+  const fb = recordFeedbackLog({
+    userEmail: 'amina@aeriq.ke',
+    topic: 'mpesa',
+    rating: 5,
+    message: 'Fast STK checkout',
+    platform: 'android_twa',
+  });
+
+  const latestDb = getDb();
+  assert.ok(latestDb.searchLogs.some((x) => x.id === sl.id));
+  assert.ok(latestDb.auditEvents.some((x) => x.id === ae.id));
+  assert.ok(latestDb.feedbackLogs.some((x) => x.id === fb.id));
 });
+

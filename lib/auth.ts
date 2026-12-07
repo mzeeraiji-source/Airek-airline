@@ -3,7 +3,7 @@
  */
 
 import crypto from 'node:crypto';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { getDb, hashPassword, persistDb, verifyPassword } from './store';
 import type { Profile } from './types';
 
@@ -53,11 +53,16 @@ export async function getSessionProfile(): Promise<Profile | null> {
 
 export async function setSessionCookie(userId: string): Promise<void> {
   const cookieStore = await cookies();
+  const hdrs = await headers();
+  const isHttps =
+    hdrs.get('x-forwarded-proto') === 'https' ||
+    Boolean(process.env.VERCEL) ||
+    Boolean(process.env.APP_URL?.startsWith('https://'));
   const token = createSessionToken(userId);
   cookieStore.set(COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: isHttps,
     path: '/',
     maxAge: 60 * 60 * 24 * 14,
   });

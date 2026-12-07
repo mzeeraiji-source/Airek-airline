@@ -3,12 +3,14 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { motion } from 'motion/react';
 import {
   ArrowLeftRight,
   ArrowRight,
   Bell,
   Calendar,
   ChevronRight,
+  Globe2,
   Info,
   MapPin,
   Plane,
@@ -286,30 +288,32 @@ export function HomeClient({
         <section className="-mt-14 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
           {/* Left 7 cols: Floating Search Card matching video */}
           <div className="rounded-3xl border border-[var(--border)] bg-[var(--card)] p-5 shadow-lg sm:p-6 lg:col-span-7">
-            {/* Segmented Pill Toggle */}
+            {/* Segmented Pill Toggle with Spring Motion */}
             <div className="grid grid-cols-2 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800/80">
-              <button
-                type="button"
-                onClick={() => handleScopeSwitch('domestic')}
-                className={`min-h-[40px] rounded-xl px-4 py-1.5 text-xs font-semibold transition whitespace-nowrap ${
-                  scope === 'domestic'
-                    ? 'bg-white text-[#0B1F3A] shadow-sm dark:bg-[#0B1F3A] dark:text-white'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-                }`}
-              >
-                {t.domestic}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleScopeSwitch('international')}
-                className={`min-h-[40px] rounded-xl px-4 py-1.5 text-xs font-semibold transition whitespace-nowrap ${
-                  scope === 'international'
-                    ? 'bg-white text-[#0B1F3A] shadow-sm dark:bg-[#0B1F3A] dark:text-white'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-                }`}
-              >
-                {t.international}
-              </button>
+              {(['domestic', 'international'] as const).map((s) => {
+                const active = scope === s;
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => handleScopeSwitch(s)}
+                    className={`relative min-h-[42px] rounded-xl px-4 py-1.5 text-xs font-semibold transition active:scale-[0.98] whitespace-nowrap ${
+                      active
+                        ? 'text-[#0B1F3A] dark:text-white'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="home-scope-pill"
+                        transition={{ type: 'spring', stiffness: 450, damping: 35 }}
+                        className="absolute inset-0 rounded-xl bg-white shadow-sm dark:bg-[#0B1F3A]"
+                      />
+                    )}
+                    <span className="relative z-10">{s === 'domestic' ? t.domestic : t.international}</span>
+                  </button>
+                );
+              })}
             </div>
 
             <form onSubmit={handleSearch} className="mt-4 space-y-3">
@@ -721,14 +725,14 @@ export function HomeClient({
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
                 href="/explore"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#F5B301] px-5 py-2.5 text-sm font-semibold text-[#0B1F3A] transition hover:bg-amber-400"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#F5B301] px-5 py-2.5 text-sm font-semibold text-[#0B1F3A] transition active:scale-[0.98] hover:bg-amber-400"
               >
-                <span>Explore Destinations</span>
-                <ArrowRight className="h-4 w-4" />
+                <Globe2 className="h-4 w-4" />
+                <span>3D Globe & Fleet</span>
               </Link>
               <Link
                 href="/trips"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/25 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/10"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/25 px-4 py-2.5 text-sm font-medium text-white transition active:scale-[0.98] hover:bg-white/10"
               >
                 <Calendar className="h-4 w-4" />
                 <span>{t.navTrips}</span>

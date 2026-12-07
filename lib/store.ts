@@ -5,6 +5,7 @@
  */
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {
@@ -30,12 +31,14 @@ import type {
   AircraftType,
   Airline,
   Airport,
+  AuditEvent,
   Booking,
   BookingPassenger,
   CabinClass,
   Destination,
   EmailLog,
   Fare,
+  FeedbackLog,
   Flight,
   FlightSearchResult,
   FlightTemplate,
@@ -43,6 +46,7 @@ import type {
   PayMethod,
   Profile,
   SavedPassenger,
+  SearchLog,
   SeatHold,
   TripScope,
 } from './types';
@@ -63,11 +67,16 @@ export interface AeriqDatabase {
   payments: Payment[];
   savedPassengers: SavedPassenger[];
   emailLogs: EmailLog[];
+  searchLogs: SearchLog[];
+  auditEvents: AuditEvent[];
+  feedbackLogs: FeedbackLog[];
   fxRate: { base: 'USD'; quote: 'KES'; rate: number; fetchedAt: string };
   lastGeneratedAt: string;
 }
 
-const DATA_DIR = path.join(process.cwd(), '.data');
+const DATA_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'aeriq-ke-data')
+  : path.join(process.cwd(), '.data');
 const DB_FILE = path.join(DATA_DIR, 'aeriq-db.json');
 
 declare global {
@@ -345,6 +354,129 @@ function createInitialDb(): AeriqDatabase {
     },
   ];
 
+  const sampleSearchLogs: SearchLog[] = [
+    {
+      id: 'sl-seed-1',
+      origin: 'NBO',
+      dest: 'MBA',
+      travelDate: futureDate,
+      cabin: 'economy',
+      scope: 'domestic',
+      passengersCount: 1,
+      source: 'manual',
+      resultsCount: 4,
+      createdAt: new Date(now.getTime() - 5 * 86_400_000).toISOString(),
+    },
+    {
+      id: 'sl-seed-2',
+      origin: 'NBO',
+      dest: 'DXB',
+      travelDate: intlDate,
+      cabin: 'business',
+      scope: 'international',
+      passengersCount: 1,
+      source: 'ai',
+      resultsCount: 2,
+      queryText: 'Nairobi to Dubai business class next week',
+      createdAt: new Date(now.getTime() - 4 * 86_400_000).toISOString(),
+    },
+    {
+      id: 'sl-seed-3',
+      origin: 'WIL',
+      dest: 'NYK',
+      travelDate: futureDate,
+      cabin: 'economy',
+      scope: 'domestic',
+      passengersCount: 2,
+      source: 'manual',
+      resultsCount: 2,
+      createdAt: new Date(now.getTime() - 3 * 86_400_000).toISOString(),
+    },
+    {
+      id: 'sl-seed-4',
+      origin: 'NBO',
+      dest: 'KIS',
+      travelDate: futureDate,
+      cabin: 'economy',
+      scope: 'domestic',
+      passengersCount: 1,
+      source: 'ai',
+      resultsCount: 2,
+      queryText: 'cheapest flight to Kisumu this week',
+      createdAt: new Date(now.getTime() - 2 * 86_400_000).toISOString(),
+    },
+    {
+      id: 'sl-seed-5',
+      origin: 'NBO',
+      dest: 'LHR',
+      travelDate: intlDate,
+      cabin: 'premium',
+      scope: 'international',
+      passengersCount: 1,
+      source: 'explore_3d',
+      resultsCount: 3,
+      createdAt: new Date(now.getTime() - 86_400_000).toISOString(),
+    },
+    {
+      id: 'sl-seed-6',
+      origin: 'NBO',
+      dest: 'MBA',
+      travelDate: futureDate,
+      cabin: 'economy',
+      scope: 'domestic',
+      passengersCount: 2,
+      source: 'manual',
+      resultsCount: 4,
+      createdAt: new Date(now.getTime() - 12 * 3_600_000).toISOString(),
+    },
+  ];
+
+  const sampleAuditEvents: AuditEvent[] = [
+    {
+      id: 'ae-seed-1',
+      category: 'payment',
+      action: 'MPESA_STK_CONFIRMED',
+      actorEmail: 'amina@aeriq.ke',
+      bookingId: 'bk-sample-1',
+      pnr: 'KQ842M',
+      metadata: { receipt: 'UAK49M28PL', amountKes: upcomingFare.price + upcomingTaxes },
+      createdAt: new Date(now.getTime() - 2 * 86_400_000).toISOString(),
+    },
+    {
+      id: 'ae-seed-2',
+      category: 'seat',
+      action: 'SEAT_ASSIGNED',
+      actorEmail: 'mzeeraiji@gmail.com',
+      bookingId: 'bk-sample-2',
+      pnr: 'AQ519D',
+      metadata: { seat: '14A', route: 'NBO-DXB' },
+      createdAt: new Date(now.getTime() - 86_400_000).toISOString(),
+    },
+  ];
+
+  const sampleFeedbackLogs: FeedbackLog[] = [
+    {
+      id: 'fb-seed-1',
+      userEmail: 'amina@aeriq.ke',
+      phone: '254712345678',
+      topic: 'mpesa',
+      rating: 5,
+      message: 'M-Pesa STK prompt arrived in 3 seconds and QR boarding pass loaded offline at JKIA.',
+      platform: 'android_twa',
+      createdAt: new Date(now.getTime() - 36 * 3_600_000).toISOString(),
+    },
+    {
+      id: 'fb-seed-2',
+      userEmail: 'mzeeraiji@gmail.com',
+      phone: '254781037456',
+      topic: 'route_request',
+      rating: 5,
+      message: 'Nanyuki (NYK) quick jump from Meru works great. Would love seasonal Mara charters too.',
+      platform: 'web',
+      createdAt: new Date(now.getTime() - 14 * 3_600_000).toISOString(),
+    },
+  ];
+
   return {
     profiles: [...SEED_PROFILES],
     passwordHashes: {
@@ -404,6 +536,9 @@ function createInitialDb(): AeriqDatabase {
         sentAt: new Date(now.getTime() - 86_400_000).toISOString(),
       },
     ],
+    searchLogs: sampleSearchLogs,
+    auditEvents: sampleAuditEvents,
+    feedbackLogs: sampleFeedbackLogs,
     fxRate: {
       base: 'USD',
       quote: 'KES',
@@ -422,6 +557,9 @@ export function getDb(): AeriqDatabase {
     if (fs.existsSync(DB_FILE)) {
       const raw = fs.readFileSync(DB_FILE, 'utf8');
       const parsed = JSON.parse(raw) as AeriqDatabase;
+      parsed.searchLogs ??= [];
+      parsed.auditEvents ??= [];
+      parsed.feedbackLogs ??= [];
       globalThis.__AERIQ_DB__ = parsed;
       return parsed;
     }
@@ -699,6 +837,16 @@ export function createDraftBooking(params: {
   };
 
   db.bookings.unshift(booking);
+  db.auditEvents.unshift({
+    id: `ae-${crypto.randomUUID().slice(0, 8)}`,
+    category: 'booking',
+    action: 'DRAFT_CREATED',
+    actorEmail: params.contactEmail,
+    bookingId: booking.id,
+    pnr: booking.pnr,
+    metadata: { route: `${details.flight.origin}-${details.flight.dest}`, cabin: params.cabin },
+    createdAt: new Date().toISOString(),
+  });
   persistDb(db);
   return booking;
 }
@@ -831,6 +979,16 @@ export function holdSeatInStore(params: {
   booking.total = booking.subtotal + booking.taxes + booking.addonsTotal + booking.seatsTotal;
   booking.holdExpiresAt = expiresAt;
   booking.status = 'held';
+  db.auditEvents.unshift({
+    id: `ae-${crypto.randomUUID().slice(0, 8)}`,
+    category: 'seat',
+    action: 'SEAT_HELD',
+    actorEmail: booking.contactEmail,
+    bookingId: booking.id,
+    pnr: booking.pnr,
+    metadata: { seat: params.seat },
+    createdAt: new Date().toISOString(),
+  });
 
   persistDb(db);
   return { expiresAt, booking };
@@ -917,6 +1075,17 @@ export function confirmBookingPayment(params: {
     sentAt: new Date().toISOString(),
   });
 
+  db.auditEvents.unshift({
+    id: `ae-${crypto.randomUUID().slice(0, 8)}`,
+    category: 'payment',
+    action: 'TICKET_CONFIRMED',
+    actorEmail: booking.contactEmail,
+    bookingId: booking.id,
+    pnr: booking.pnr,
+    metadata: { method: params.method, amount: params.amount, currency: params.currency },
+    createdAt: new Date().toISOString(),
+  });
+
   persistDb(db);
   return booking;
 }
@@ -958,8 +1127,58 @@ export function cancelBookingInStore(params: {
     booking.payment.status = 'refunded';
   }
 
+  db.auditEvents.unshift({
+    id: `ae-${crypto.randomUUID().slice(0, 8)}`,
+    category: 'booking',
+    action: 'BOOKING_CANCELLED',
+    actorEmail: booking.contactEmail,
+    bookingId: booking.id,
+    pnr: booking.pnr,
+    metadata: { refundAmount: refund.refundAmount, refundPercent: refund.refundPercent },
+    createdAt: new Date().toISOString(),
+  });
+
   persistDb(db);
   return { booking, ...refund };
+}
+
+export function recordSearchLog(entry: Omit<SearchLog, 'id' | 'createdAt'>): SearchLog {
+  const db = getDb();
+  const item: SearchLog = {
+    ...entry,
+    id: `sl-${crypto.randomUUID().slice(0, 8)}`,
+    createdAt: new Date().toISOString(),
+  };
+  db.searchLogs.unshift(item);
+  if (db.searchLogs.length > 500) db.searchLogs.length = 500;
+  persistDb(db);
+  return item;
+}
+
+export function recordAuditEvent(entry: Omit<AuditEvent, 'id' | 'createdAt'>): AuditEvent {
+  const db = getDb();
+  const item: AuditEvent = {
+    ...entry,
+    id: `ae-${crypto.randomUUID().slice(0, 8)}`,
+    createdAt: new Date().toISOString(),
+  };
+  db.auditEvents.unshift(item);
+  if (db.auditEvents.length > 500) db.auditEvents.length = 500;
+  persistDb(db);
+  return item;
+}
+
+export function recordFeedbackLog(entry: Omit<FeedbackLog, 'id' | 'createdAt'>): FeedbackLog {
+  const db = getDb();
+  const item: FeedbackLog = {
+    ...entry,
+    id: `fb-${crypto.randomUUID().slice(0, 8)}`,
+    createdAt: new Date().toISOString(),
+  };
+  db.feedbackLogs.unshift(item);
+  if (db.feedbackLogs.length > 300) db.feedbackLogs.length = 300;
+  persistDb(db);
+  return item;
 }
 
 export async function refreshFxRateInStore(): Promise<{ rate: number; fetchedAt: string }> {

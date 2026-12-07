@@ -235,3 +235,167 @@ test('PNR, ICS, PDF, visa rules, and greeting helpers', () => {
   });
   assert.ok(pdf.toString('utf8').startsWith('%PDF-1.4'));
 });
+
+test('computeAdminAnalytics aggregates KES revenue, conversion funnel, and routes', async () => {
+  const { computeAdminAnalytics } = await import('./analytics');
+  const now = Date.now();
+  const isoNow = new Date(now - 3600_000).toISOString();
+
+  const summary = computeAdminAnalytics({
+    bookings: [
+      {
+        id: 'bk1',
+        pnr: 'AQ7X2K',
+        userId: 'u1',
+        flightId: 'f1',
+        cabin: 'economy',
+        status: 'ticketed',
+        adults: 1,
+        children: 0,
+        infants: 0,
+        currency: 'KES',
+        subtotal: 8500,
+        taxes: 1360,
+        addonsTotal: 0,
+        seatsTotal: 0,
+        total: 9860,
+        fxRate: 129,
+        contactEmail: 'amina@aeriq.ke',
+        contactPhone: '254781037456',
+        createdAt: isoNow,
+        passengers: [
+          {
+            id: 'p1',
+            bookingId: 'bk1',
+            flightId: 'f1',
+            title: 'Ms',
+            firstName: 'Amina',
+            lastName: 'Wanjiku',
+            dob: '1995-04-12',
+            nationality: 'KE',
+            docType: 'id',
+            docNumber: '32456789',
+            seat: '4A',
+            seatPrice: 0,
+            active: true,
+          },
+        ],
+        addons: [],
+      },
+    ],
+    flights: [
+      {
+        id: 'f1',
+        templateId: 't1',
+        airline: 'KQ',
+        flightNo: 'KQ 602',
+        origin: 'NBO',
+        dest: 'MBA',
+        depAt: isoNow,
+        arrAt: isoNow,
+        durationMin: 65,
+        stops: 0,
+        aircraft: 'E190',
+        scope: 'domestic',
+        bagKg: 23,
+        gate: 'B4',
+        terminalDep: '1D',
+        terminalArr: '1',
+        status: 'scheduled',
+      },
+    ],
+    payments: [
+      {
+        id: 'pay1',
+        bookingId: 'bk1',
+        method: 'mpesa',
+        status: 'success',
+        amount: 9860,
+        currency: 'KES',
+        createdAt: isoNow,
+      },
+    ],
+    searchLogs: [
+      {
+        id: 's1',
+        origin: 'NBO',
+        dest: 'MBA',
+        travelDate: '2026-12-10',
+        cabin: 'economy',
+        scope: 'domestic',
+        passengersCount: 1,
+        source: 'ai',
+        resultsCount: 3,
+        createdAt: isoNow,
+      },
+      {
+        id: 's2',
+        origin: 'NBO',
+        dest: 'MBA',
+        travelDate: '2026-12-10',
+        cabin: 'economy',
+        scope: 'domestic',
+        passengersCount: 1,
+        source: 'manual',
+        resultsCount: 3,
+        createdAt: isoNow,
+      },
+    ],
+    auditEvents: [],
+    feedbackLogs: [
+      {
+        id: 'fb1',
+        userEmail: 'amina@aeriq.ke',
+        topic: 'mpesa',
+        rating: 5,
+        message: 'Great service',
+        platform: 'android_twa',
+        createdAt: isoNow,
+      },
+    ],
+    activeHoldsCount: 1,
+    fxRate: 129,
+    timeframe: '7d',
+    nowMs: now,
+  });
+
+  assert.equal(summary.kpis.revenueKes, 9860);
+  assert.equal(summary.kpis.ticketedCount, 1);
+  assert.equal(summary.kpis.totalSearches, 2);
+  assert.equal(summary.kpis.aiSearchSharePct, 50);
+  assert.equal(summary.kpis.avgFeedbackRating, 5);
+  assert.equal(summary.topRoutes[0].route, 'NBO → MBA');
+  assert.equal(summary.paymentMethods[0].method, 'mpesa');
+  assert.equal(summary.documentBreakdown.kenyanNationalId, 1);
+});
+
+test('Vercel and Next.js runtime environment helpers resolve URLs safely', async () => {
+  const { getAppBaseUrl, getDeploymentStatus } = await import('./env');
+  const prevVercel = process.env.VERCEL;
+  const prevVercelUrl = process.env.VERCEL_URL;
+  const prevAppUrl = process.env.APP_URL;
+  const prevPublicUrl = process.env.NEXT_PUBLIC_APP_URL;
+
+  try {
+    delete process.env.NEXT_PUBLIC_APP_URL;
+    process.env.APP_URL = 'MY_APP_URL';
+    process.env.VERCEL = '1';
+    process.env.VERCEL_URL = 'aeriq-kenya-preview.vercel.app';
+
+    assert.equal(getAppBaseUrl(), 'https://aeriq-kenya-preview.vercel.app');
+    const status = getDeploymentStatus();
+    assert.equal(status.platform, 'vercel');
+    assert.equal(status.storageMode, 'vercel_tmp');
+    assert.equal(status.appUrl, 'https://aeriq-kenya-preview.vercel.app');
+  } finally {
+    if (prevVercel === undefined) delete process.env.VERCEL;
+    else process.env.VERCEL = prevVercel;
+    if (prevVercelUrl === undefined) delete process.env.VERCEL_URL;
+    else process.env.VERCEL_URL = prevVercelUrl;
+    if (prevAppUrl === undefined) delete process.env.APP_URL;
+    else process.env.APP_URL = prevAppUrl;
+    if (prevPublicUrl === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
+    else process.env.NEXT_PUBLIC_APP_URL = prevPublicUrl;
+  }
+});
+

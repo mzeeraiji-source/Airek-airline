@@ -3,6 +3,7 @@ import { getSessionProfile } from '@/lib/auth';
 import { getDb, persistDb } from '@/lib/store';
 import { usdToKes } from '@/lib/money';
 import { initiateMpesaStkPush } from '@/lib/mpesa';
+import { getAppBaseUrl } from '@/lib/env';
 import { MpesaStkSchema, normalizeKenyanPhone } from '@/lib/validators';
 
 export async function POST(req: NextRequest) {
@@ -48,8 +49,8 @@ export async function POST(req: NextRequest) {
         ? usdToKes(booking.total, db.fxRate.rate)
         : Math.round(booking.total);
     const phone = normalizeKenyanPhone(parsed.data.phone)!;
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || '';
-    const callbackUrl = appUrl ? `${appUrl}/api/payments/mpesa/callback` : '';
+    const appUrl = getAppBaseUrl(req.nextUrl.origin);
+    const callbackUrl = `${appUrl}/api/payments/mpesa/callback`;
 
     const stk = await initiateMpesaStkPush({
       phone,

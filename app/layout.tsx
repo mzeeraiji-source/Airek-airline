@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans, DM_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { AeriqProvider } from '@/components/providers/AeriqProvider';
+import { getAppBaseUrl } from '@/lib/env';
 
 const displayFont = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -28,6 +29,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getAppBaseUrl()),
   title: 'AERIQ Kenya — Flights Across Kenya & Worldwide',
   description:
     'Book domestic and international flights across Kenya and over 90 countries with M-Pesa STK Push, live seat maps, and instant boarding passes.',
